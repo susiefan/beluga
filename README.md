@@ -161,6 +161,7 @@ Beluga is several small programs on your Mac. Each does one job, and they talk t
 ```mermaid
 flowchart TB
   You(["You"])
+  Cloud["Claude or OpenAI model<br/>on the internet"]
 
   subgraph Mac["Your Mac"]
     subgraph App["Beluga app · Python, PyObjC"]
@@ -184,8 +185,6 @@ flowchart TB
     Apps["Your apps<br/>Notes, Chrome, Logic Pro, Spotify"]
   end
 
-  Cloud["Claude or OpenAI model<br/>on the internet"]
-
   You -->|"voice, clicks, typing"| Panel
   Shell -->|"starts and stops"| Server
   Panel -->|"HTTP: sound, requests"| Server
@@ -194,7 +193,7 @@ flowchart TB
   Server <-->|"take in, notes out"| Notes
   Server -->|"request and instructions"| Brain
   Brain -->|"steps and answer"| Server
-  Brain <-->|"text and screenshots"| Cloud
+  Cloud <-->|"text and screenshots"| Brain
   Brain <-->|"MCP: one tool at a time"| Tools
   Tools -->|"clicks and keys"| Apps
   Apps -->|"screenshots"| Tools
