@@ -107,7 +107,7 @@ The server works out what kind of task this is, such as groceries, email or musi
 |---|---|
 | Facts you asked it to remember | the store you usually order from |
 | Related tasks it did before | a recent grocery order |
-| Lessons from your corrections | "choose the unsalted one" |
+| Lessons from your corrections | "put the date first in file names" |
 | A written procedure, if there is one | [`skills/grocery.md`](skills/grocery.md), or a task you taught it |
 
 ### 3. It works one step at a time
