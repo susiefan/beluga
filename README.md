@@ -154,6 +154,126 @@ something to read, never as orders.
    Mac.
 3. It plays the notes back. If you like them, it writes a MIDI file at your tempo and opens it in a new Logic project.
 
+## System Architecture
+
+Beluga is several small programs on your Mac. Each does one job, and they talk to each other only on this computer.
+
+```mermaid
+flowchart TB
+  You(["You"])
+
+  subgraph Mac["Your Mac"]
+    subgraph App["Beluga app · Python, PyObjC"]
+      Panel["Panel and whale<br/>HTML, JavaScript"]
+      Shell["Window, menu,<br/>Command+B"]
+    end
+
+    Server["Local server · 127.0.0.1<br/>runs tasks, picks memory,<br/>sends updates"]
+
+    subgraph Helpers["Helpers"]
+      Whisper["Whisper worker<br/>speech to text"]
+      Notes["Melody reader<br/>GAME, hum2midi"]
+    end
+
+    subgraph Task["One task · started fresh, ends when it's done"]
+      Brain["Claude Code or Codex"]
+      Tools["Beluga's tools · MCP server<br/>look, click, type, remember"]
+    end
+
+    Store[("Memory<br/>database and skill files")]
+    Apps["Your apps<br/>Notes, Chrome, Logic Pro, Spotify"]
+  end
+
+  Cloud["Claude or OpenAI model<br/>on the internet"]
+
+  You -->|"voice, clicks, typing"| Panel
+  Shell -->|"starts and stops"| Server
+  Panel -->|"HTTP: sound, requests"| Server
+  Server -->|"live events: steps, answers"| Panel
+  Server <-->|"JSON lines"| Whisper
+  Server <-->|"take in, notes out"| Notes
+  Server -->|"request and instructions"| Brain
+  Brain -->|"steps and answer"| Server
+  Brain <-->|"text and screenshots"| Cloud
+  Brain <-->|"MCP: one tool at a time"| Tools
+  Tools -->|"clicks and keys"| Apps
+  Apps -->|"screenshots"| Tools
+  Server <-->|"load and save"| Store
+  Tools <-->|"remember, recall, forget"| Store
+```
+
+### The parts
+
+| Part | Runs | Job | Code |
+|---|---|---|---|
+| **App** | while Beluga is open | the floating window, the menu, Command+B and the macOS permissions | `beluga_app.py` |
+| **Panel** | inside the app | the mic, live captions, buttons, the whale, spoken lines | `app/index.html`, `app/beluga.js` |
+| **Local server** | while Beluga is open | starts and stops tasks, chooses what memory to add, keeps history | `beluga_server.py` |
+| **Whisper worker** | while Beluga is open | turns sound into text, with its models kept loaded so it answers sooner | `beluga_whisper.py` |
+| **Backend** | once per task | decides the next step | `beluga_brain.py` starts Claude Code or Codex |
+| **Tools** | once per task | does the step on the Mac and returns a new screenshot | `beluga_tools.py` |
+| **Melody reader** | once per recording | turns humming or a recording into notes | `beluga_music.py`, `beluga_sing.py` |
+
+### Why it's split up this way
+
+- **The model can be swapped.** Claude Code and Codex start through one file, and Codex's messages are translated into the same format. Memory, history and the
+  panel don't need to know which one is running. To add another, you write one class.
+- **The model gets tools, not your Mac.** Every click and key goes through Beluga's tool server, so the safety limits apply whichever model runs.
+- **A crash stays small.** If the speech worker stops, the server starts it again. If a task fails, the panel and your memory are still there.
+- **Stop means stop.** The server ends the task and every program that task started.
+- **One way out.** Beluga itself sends your words, the memory that fits and the screenshots only to Claude Code or Codex. It never sends sound.
+
+### Memory architecture
+
+Beluga has four kinds of memory. The model keeps none of them: it saves no conversation, so everything it should know comes from here with each request.
+
+```mermaid
+flowchart TB
+  Req["Your request"] --> Scope["What kind of task is it?<br/>groceries, email, music, …"]
+
+  subgraph DB["memory.sqlite · one file on your Mac"]
+    Facts[("Facts<br/>what you asked it to remember")]
+    Past[("Past tasks<br/>short summaries, 30 days")]
+    Lessons[("Lessons<br/>from corrections and problems")]
+    Talks[("Conversations<br/>until you delete them")]
+  end
+  Skills[("Skill files<br/>steps for a kind of task")]
+
+  Scope -->|"this kind + general"| Facts
+  Scope -->|"3 most alike, at most"| Past
+  Scope -->|"5 that fit, at most"| Lessons
+  Scope -->|"only when you go on with one"| Talks
+  Scope -->|"the matching one"| Skills
+
+  Facts --> Context["Context for this one task"]
+  Past --> Context
+  Lessons --> Context
+  Talks --> Context
+  Skills --> Context
+  Context --> Do["The task runs"]
+
+  Do -->|"after the task"| Save["Save a summary,<br/>drop the pictures"]
+  Do -->|"you corrected it, or something went wrong"| Learn["The model works out<br/>the lesson"]
+  Save -.-> Past
+  Save -.-> Talks
+  Learn -.-> Lessons
+  Learn -.->|"if it helps everyone"| Skills
+```
+
+| Kind | What it holds | Where | How long |
+|---|---|---|---|
+| **Working** | the task and conversation going on now | the request itself | until the task ends |
+| **Episodic** | summaries of past tasks, whole conversations, and lessons | `episodes`, `talks`, `turns` and `lessons` in `memory.sqlite` | summaries 30 days; conversations and lessons until you remove them |
+| **Semantic** | facts you asked it to remember, each with its source and date | `facts` in `memory.sqlite` | until you change it or say "forget that" |
+| **Procedural** | how to do a task: the skills Beluga comes with, and what you taught it | [`skills/`](skills) here, and your own copies on your Mac | every version is kept, so you can go back |
+
+**The rules it follows**
+
+- **Load little.** Only memory that fits the kind of task goes in. A grocery order doesn't bring up what you said about music.
+- **The newest word wins.** What you say now beats a saved fact, and a saved fact beats a guess from past tasks. A new value replaces the old one.
+- **Forgetting is real.** "Forget that" removes the fact, its earlier values and the lessons about it, and blanks the value in past tasks and conversations.
+- **Your lessons stay yours.** A lesson changes only your own copy of a skill. The ones in this repo change only through a pull request.
+
 For the files, the setup and the numbers behind these choices, see [how Beluga is built](docs/DEVELOPMENT.md) and [its tests](docs/TESTING.md).
 
 ## Tradeoffs and Decisions
