@@ -282,7 +282,7 @@ git config core.hooksPath .githooks
 
 - [Claude Code](https://claude.com/claude-code) and [Codex](https://openai.com/codex/): deciding what to do
 - [faster-whisper](https://github.com/SYSTRAN/faster-whisper): speech recognition on the Mac
-- [GAME](https://github.com/openvpi/GAME) and hum2midi: hummed melodies to notes
+- [GAME](https://github.com/openvpi/GAME) and [hum2midi](https://github.com/susiefan/hum2midi): hummed melodies to notes
 - [CosyVoice](https://github.com/FunAudioLLM/CosyVoice): made Beluga's voice
 - Python, PyObjC, Objective-C and plain JavaScript
 
