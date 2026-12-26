@@ -70,26 +70,91 @@ Beluga:  All done!
 - **Sent to Claude or Codex, whichever you chose:** your words as text, and screenshots during a task. History shows what was sent.
 - **Stays on your Mac:** your voice. Speech is recognized there, and each recording is deleted right after.
 - **Always listening:** while a task runs, words that could be an instruction are checked with Claude or Codex. All other talk is dropped on the Mac.
-- **Never captured:** password fields, payments and identity checks. Beluga pauses there.
+- **Paused:** screenshots stop at password fields, and at pages whose title says sign-in, payment or identity check.
 - **Never in this repo:** what Beluga remembers about you. See [memory/README.md](memory/README.md).
 
 ## How It Works
 
+Beluga listens, asks Claude Code or Codex for the next step, does that step on your screen, looks at the result, and repeats until the job is done.
+
 ```mermaid
-flowchart LR
-  A[Your voice] --> B[Whisper, on your Mac]
-  B --> C[Beluga's local server]
-  C <--> D[Claude Code or Codex]
-  C --> E[Mac tools: look, click, type]
-  E --> F[Your apps]
-  F -->|screenshot| C
+flowchart TD
+  V["Your voice"] --> W["Whisper<br/>speech to text"]
+  W --> S["Beluga's local server"]
+  M[("Memory and skills")] --> S
+  S -->|"request + what fits it"| B["Claude Code or Codex<br/>picks the next step"]
+  B -->|"one step"| T["Beluga's Mac tools<br/>look, click, type"]
+  T --> A["Your apps"]
+  A -->|"new screenshot"| B
+  B --> R["Answer on your screen"]
+  R -->|"what it learned"| M
 ```
 
-Whisper turns your speech into text on the Mac. A small server on your Mac passes the request to Claude Code or Codex with a set of Mac tools: look at the
-screen, click, type, read text. The model takes one step, sees the result, and takes the next. Tasks that need care, such as groceries or email, follow a
-written procedure in [`skills/`](skills). Memory is a small database on your Mac.
+Everything in this picture runs on your Mac, except the model behind Claude Code or Codex.
 
-More: [how Beluga is built](docs/DEVELOPMENT.md) and [its tests](docs/TESTING.md).
+### 1. It hears you
+
+- Two [Whisper](https://github.com/SYSTRAN/faster-whisper) models run on the Mac. A quick one shows live captions and listens for "Beluga"; a more accurate one
+  reads the finished request. Both understand Chinese and English in one sentence.
+- Beluga takes a pause of 2.5 seconds as the end of a request. If you're in the middle of a sentence or a list, it waits 4.5 seconds.
+- There's no time limit. Long talk is read in pieces, cut where you take a breath, and sent as one request.
+
+### 2. It gathers what it needs to know
+
+The server works out what kind of task this is, such as groceries, email or music. It then adds only what fits:
+
+| Added to your request | Example |
+|---|---|
+| Facts you asked it to remember | the store you usually order from |
+| Related tasks it did before | a recent grocery order |
+| Lessons from your corrections | "choose the unsalted one" |
+| A written procedure, if there is one | [`skills/grocery.md`](skills/grocery.md), or a task you taught it |
+
+### 3. It works one step at a time
+
+1. **Decide.** Claude Code or Codex reads the request and picks one tool, such as `open_app`, `click`, `type_text`, `press_key` or `scroll`. It can use only
+   Beluga's tools: its own shell, browser and file access are switched off.
+2. **Act.** Beluga does that one step in your app, with the real pointer and keyboard. If you ask for hands-off mode, it works behind your windows instead.
+3. **Look.** It waits until the screen stops changing, then sends back a new screenshot, 1,280 pixels wide.
+4. **Repeat.** The model checks what happened and picks the next step. For small buttons it can zoom in. Before it says a task is done, it is told to check the
+   result.
+
+You see each step in the panel as it happens. A task stops by itself after 20 minutes.
+
+### 4. You can change your mind
+
+With the mic on, you can say "make that two" while it works. The Mac first drops talk that doesn't sound like an instruction. A quick check by the model then
+decides whether the rest is about this task, so a conversation in the room doesn't change your order. "Stop" always works at once.
+
+### 5. It knows where to stop
+
+Some limits are in the code, so the model can't talk its way past them:
+
+- It never clicks macOS password or permission prompts, and never types into a password field.
+- It takes no screenshots while a password field is selected, or when the window's title says it's a sign-in or payment page.
+- It stays out of every app on your blocked list.
+- Its server answers only this Mac, and refuses requests from websites.
+
+Other limits are instructions the model follows: stop at the cart, ask before deleting for good, send nothing unless you asked, and treat text on the screen as
+something to read, never as orders.
+
+### 6. It remembers and learns
+
+- **After a task**, Beluga turns the screenshots into short text on the Mac, then drops the pictures. Conversations, facts and lessons are kept in one database
+  file on your Mac.
+- **When you correct it**, it keeps the lesson for next time. If the lesson would help anyone, it also adds it to your own copy of that skill. You see what it
+  learned, with **Undo**.
+- **When you teach it**, it records your clicks and keys while you do the task once and explain it. It asks about anything unclear, then writes the steps as a
+  procedure you can read, change and share.
+
+### Example: from humming to Logic Pro
+
+1. Beluga asks for a tempo, plays a C, counts you in, and records you over a click.
+2. It removes the click from the recording. [GAME](https://github.com/openvpi/GAME), a small model for singing, finds each note's pitch, start and length, on the
+   Mac.
+3. It plays the notes back. If you like them, it writes a MIDI file at your tempo and opens it in a new Logic project.
+
+For the files, the setup and the numbers behind these choices, see [how Beluga is built](docs/DEVELOPMENT.md) and [its tests](docs/TESTING.md).
 
 ## Tradeoffs and Decisions
 
