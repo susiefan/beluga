@@ -216,34 +216,31 @@ Beluga has four kinds of memory. The model keeps none of them: it saves no conve
 flowchart TB
   Req["Your request"] --> Scope["What kind of task is it?<br/>groceries, email, music, …"]
 
-  subgraph DB["Database on your Mac"]
-    Facts[("Facts<br/>what you asked it to remember")]
-    Past[("Past tasks<br/>short summaries, 30 days")]
-    Lessons[("Lessons<br/>from corrections and problems")]
-    Talks[("Conversations<br/>until you delete them")]
+  subgraph Episodic["EPISODIC MEMORY · what happened"]
+    Past[("Past tasks")]
+    Talks[("Conversations")]
+    Lessons[("Lessons from<br/>corrections")]
   end
-  Skills[("Skill files<br/>steps for a kind of task")]
+  subgraph Semantic["SEMANTIC MEMORY · about you"]
+    Facts[("Facts you asked<br/>it to remember")]
+  end
+  subgraph Procedural["PROCEDURAL MEMORY · how to"]
+    Skills[("Skills and tasks<br/>you taught it")]
+  end
+  subgraph Working["WORKING MEMORY · right now"]
+    Now["This request and conversation,<br/>plus what fits from the other three"]
+  end
 
-  Scope -->|"this kind + general"| Facts
-  Scope -->|"the most alike"| Past
-  Scope -->|"the ones that fit"| Lessons
-  Scope -->|"only when you go on with one"| Talks
-  Scope -->|"the matching one"| Skills
+  Scope --> Past & Talks & Lessons & Facts & Skills
+  Past & Talks & Lessons & Facts & Skills --> Now
+  Now --> Do["The task runs"]
 
-  Facts --> Context["Context for this one task"]
-  Past --> Context
-  Lessons --> Context
-  Talks --> Context
-  Skills --> Context
-  Context --> Do["The task runs"]
-
-  Do -->|"after the task"| Save["Save a summary,<br/>drop the pictures"]
-  Do -->|"you corrected it, or something went wrong"| Learn["The model works out<br/>the lesson"]
-  Save -.-> Past
-  Save -.-> Talks
-  Learn -.-> Lessons
-  Learn -.->|"if it helps everyone"| Skills
+  Do -.->|"after each task"| Episodic
+  Do -.->|"when you say “remember”"| Semantic
+  Do -.->|"when you teach or correct it"| Procedural
 ```
+
+Solid arrows show what Beluga reads for a task. Dotted arrows show what it saves.
 
 | Kind | What it holds | How long |
 |---|---|---|
