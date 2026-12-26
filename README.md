@@ -7,6 +7,8 @@ and it understands English and Chinese.
 
 ## The Problem
 
+**You can ask for almost anything out loud, but on a computer you still have to do the clicking yourself.**
+
 **Problem 1: Small tasks keep pulling you from app to app.** A [study of 137 office workers](https://www.physicianleaders.org/articles/how-much-time-and-energy-do-we-waste-toggling-between-applications)
 at three large companies found that they switched between apps and websites about 1,200 times a day. Finding their place again took almost four hours a week. It
 happens at home too: a parent who is cooking stops to turn a text message into a grocery order, and a songwriter loses a melody while setting up a project in
