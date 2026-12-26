@@ -77,21 +77,6 @@ Beluga:  All done!
 
 Beluga listens, asks Claude Code or Codex for the next step, does that step on your screen, looks at the result, and repeats until the job is done.
 
-```mermaid
-flowchart TD
-  V["Your voice"] --> W["Whisper<br/>speech to text"]
-  W --> S["Beluga<br/>adds what it remembers"]
-  M[("Memory and skills")] --> S
-  S -->|"request + what fits it"| B["Claude Code or Codex<br/>picks the next step"]
-  B -->|"one step"| T["Beluga's Mac tools<br/>look, click, type"]
-  T --> A["Your apps"]
-  A -->|"new screenshot"| B
-  B --> R["Answer on your screen"]
-  R -->|"what it learned"| M
-```
-
-Everything in this picture runs on your Mac, except the model behind Claude Code or Codex.
-
 ### 1. It hears you
 
 - Two [Whisper](https://github.com/SYSTRAN/faster-whisper) models run on the Mac. A quick one shows live captions and listens for "Beluga"; a more accurate one
