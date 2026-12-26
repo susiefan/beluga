@@ -14,7 +14,7 @@ the apps where the work is.
 ## The Solution
 
 You press **Command+B**, click the mic and say what you want. Beluga looks at your screen, clicks and types in your own apps, shows each step, and tells you
-what it did. Say "stop" at any time. It stops at the cart, leaves emails as drafts, and asks before it deletes anything for good.
+what it did. Say "stop" at any time. It stops at the cart, never sends an email unless you ask it to, and asks before it deletes anything for good.
 
 | Say this | Beluga does this |
 |---|---|
@@ -98,7 +98,8 @@ More: [how Beluga is built](docs/DEVELOPMENT.md) and [its tests](docs/TESTING.md
 - **Speech stays on the Mac, not in the cloud.** The final words take about 1.6 seconds on a 2017 Intel Mac. In return, what's said in the room isn't sent
   anywhere as sound, and Chinese and English can be mixed in one sentence.
 - **Your Claude or ChatGPT plan, not a Beluga subscription.** There's nothing extra to pay us, but setup takes longer, and you need one of the two.
-- **It stops before anything that's hard to undo.** Filling a cart is easy to check; a wrong order isn't. So you always press the last button yourself.
+- **It asks before anything that's hard to undo.** Filling a cart is easy to check; a wrong order isn't. So it never checks out for you, and it deletes email for good
+  only after you say yes.
 - **Hummed notes stay as you sang them.** Snapping them to the beat looks tidier, but it changes the melody. You can still do that in Logic.
 
 ## What I Learned
