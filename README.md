@@ -109,7 +109,7 @@ Beluga works out what kind of task this is, such as groceries, email or music. I
 
 ### 3. It works one step at a time
 
-1. **Decide.** Claude Code or Codex reads the request and picks one action, such as opening an app, clicking, typing or scrolling. It can use only
+1. **Decide.** Claude Code (`claude -p`) or Codex (`codex exec`) reads the request and picks one action, such as opening an app, clicking, typing or scrolling. It can use only
    Beluga's tools, and has no other access to your Mac.
 2. **Act.** Beluga does that one step in your app, with the real pointer and keyboard. If you ask for hands-off mode, it works behind your windows instead.
 3. **Look.** It waits until the screen stops changing, then sends back a new screenshot.
@@ -165,7 +165,7 @@ flowchart TB
     Core["Beluga's core<br/>runs tasks, picks memory"]
     Speech["Speech recognition<br/>Whisper"]
     Melody["Melody reader<br/>humming to notes"]
-    Brain["Claude Code or Codex<br/>decides the next step"]
+    Brain["claude -p or codex exec<br/>decides the next step"]
     Tools["Beluga's tools<br/>look, click, type"]
     Store[("Memory<br/>and skills")]
     Apps["Your apps<br/>Notes, Chrome, Logic Pro, Spotify"]
@@ -192,10 +192,22 @@ flowchart TB
 | **Panel and whale** | the mic, live captions, buttons, and each step as it happens |
 | **Beluga's core** | starts and stops tasks, chooses what memory to add, keeps your history |
 | **Speech recognition** | turns what you say into text |
-| **Claude Code or Codex** | decides the next step |
+| **Claude Code or Codex** | decides the next step, running in the background as `claude -p` or `codex exec` |
 | **Beluga's tools** | does that step in your apps, and shows the model the result |
 | **Melody reader** | turns humming or a recording into notes |
 | **Memory and skills** | what Beluga knows about you, and how it does each kind of task |
+
+### What runs the model
+
+Beluga doesn't call a model API. It runs the coding agent you already have in **headless mode**, which means without its own window, and on your own plan:
+
+| You choose | Beluga runs | Good to know |
+|---|---|---|
+| **Claude Code** | `claude -p` | print mode: takes one request, works through it, and exits |
+| **Codex** | `codex exec` | Codex's version of the same thing |
+
+Each task starts a fresh run. Beluga gives it the request, the memory that fits, and Beluga's own tools through [MCP](https://modelcontextprotocol.io). The agent's
+usual tools are switched off, and it saves no session, so the only memory is Beluga's. Each step streams back as it happens, which is how the panel can show it.
 
 ### Why it's split up this way
 
@@ -280,7 +292,7 @@ git config core.hooksPath .githooks
 
 ## Built With
 
-- [Claude Code](https://claude.com/claude-code) and [Codex](https://openai.com/codex/): deciding what to do
+- [Claude Code](https://claude.com/claude-code) (`claude -p`) and [Codex](https://openai.com/codex/) (`codex exec`), both in headless mode: deciding what to do
 - [faster-whisper](https://github.com/SYSTRAN/faster-whisper): speech recognition on the Mac
 - [GAME](https://github.com/openvpi/GAME) and [hum2midi](https://github.com/susiefan/hum2midi): hummed melodies to notes
 - [CosyVoice](https://github.com/FunAudioLLM/CosyVoice): made Beluga's voice
