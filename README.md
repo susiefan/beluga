@@ -7,9 +7,19 @@ and it understands English and Chinese.
 
 ## The Problem
 
-Small jobs on a computer pull you away from what you're doing. A parent who is cooking has to stop and turn a text message into a grocery order. A
-songwriter has a melody in their head, and it fades while they set up a project in Logic Pro. Voice assistants can hear you, but most can't click through
-the apps where the work is.
+**Problem 1: Small tasks keep pulling you from app to app.** A [study of 137 office workers](https://www.physicianleaders.org/articles/how-much-time-and-energy-do-we-waste-toggling-between-applications)
+at three large companies found that they switched between apps and websites about 1,200 times a day. Finding their place again took almost four hours a week. It
+happens at home too: a parent who is cooking stops to turn a text message into a grocery order, and a songwriter loses a melody while setting up a project in
+Logic Pro.
+
+**Problem 2: Voice assistants can hear you, but they rarely do the work.** In [YouGov's 2025 data](https://yougov.com/en-us/articles/52780-americans-use-digital-assistants-mainly-for-weather-music-and-timers),
+Americans used them mostly for the weather (59%) and music (51%). Only 14% used them for shopping, and 9% to start actions in other apps and services. Even the
+newer Siri in macOS 27 can act in an app [only as far as that app's developer supports it](https://www.macstories.net/stories/macos-27-the-macstories-review/6/).
+
+**Problem 3: They cut you off while you're still thinking.** "Every time I pause for a second, it interrupts," one person wrote about ChatGPT's voice mode. At
+least 16 people describe the same thing [in that one thread](https://community.openai.com/t/feature-request-advanced-voice-mode-keeps-interrupting-me/962909).
+It isn't new: in a [2018 usability study](https://www.nngroup.com/articles/intelligent-assistant-usability/) of Alexa, Google Assistant and Siri, the assistants
+often took a pause for the end of the request, and people had to plan the whole sentence before they spoke.
 
 ## The Solution
 
