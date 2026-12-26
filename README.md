@@ -214,33 +214,19 @@ Beluga has four kinds of memory. The model keeps none of them: it saves no conve
 
 ```mermaid
 flowchart TB
-  Req["Your request"] --> Scope["What kind of task is it?<br/>groceries, email, music, …"]
+  Req["Your request"]
 
-  subgraph Episodic["EPISODIC MEMORY · what happened"]
-    Past[("Past tasks")]
-    Talks[("Conversations")]
-    Lessons[("Lessons from<br/>corrections")]
-  end
-  subgraph Semantic["SEMANTIC MEMORY · about you"]
-    Facts[("Facts you asked<br/>it to remember")]
-  end
-  subgraph Procedural["PROCEDURAL MEMORY · how to"]
-    Skills[("Skills and tasks<br/>you taught it")]
-  end
-  subgraph Working["WORKING MEMORY · right now"]
-    Now["This request and conversation,<br/>plus what fits from the other three"]
-  end
+  Req --> E[("<b>EPISODIC</b><br/>what happened:<br/>past tasks,<br/>conversations,<br/>lessons")]
+  Req --> S[("<b>SEMANTIC</b><br/>about you:<br/>facts you asked it<br/>to remember")]
+  Req --> P[("<b>PROCEDURAL</b><br/>how to do things:<br/>skills, and tasks<br/>you taught it")]
 
-  Scope --> Past & Talks & Lessons & Facts & Skills
-  Past & Talks & Lessons & Facts & Skills --> Now
-  Now --> Do["The task runs"]
+  E -->|"what fits"| W["<b>WORKING</b><br/>right now: this request and conversation,<br/>plus what fits from the other three"]
+  S -->|"what fits"| W
+  P -->|"what fits"| W
 
-  Do -.->|"after each task"| Episodic
-  Do -.->|"when you say “remember”"| Semantic
-  Do -.->|"when you teach or correct it"| Procedural
+  W --> Do["The task runs"]
+  Do --> Save["<b>Saved for next time</b><br/>Episodic: after each task<br/>Semantic: when you say “remember”<br/>Procedural: when you teach or correct it"]
 ```
-
-Solid arrows show what Beluga reads for a task. Dotted arrows show what it saves.
 
 | Kind | What it holds | How long |
 |---|---|---|
