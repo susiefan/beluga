@@ -1,0 +1,16 @@
+# Personal: never committed. memory/ has its own .gitignore, which keeps only the README.
+.beluga/
+*.sqlite
+*.sqlite-*
+*.jsonl
+runs/
+skydive-shots/
+docs/skydive-results.md
+.env
+.env.*
+
+.DS_Store
+.claude/
+node_modules/
+dist/
+__pycache__/

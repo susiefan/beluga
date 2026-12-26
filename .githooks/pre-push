@@ -1,0 +1,3 @@
+#!/bin/sh
+# No personal details in anything that leaves this computer, old commits included.
+exec python3 scripts/check_commit.py --push

@@ -1,0 +1,20 @@
+HOW TO OPEN BELUGA
+
+1. Drag Beluga onto Applications.
+2. Open Beluga from your Applications folder.
+
+This is an early version that Apple hasn't checked yet, so macOS stops it the first time:
+- Click Done in macOS's message. Don't move Beluga to the Trash.
+- Open System Settings, then Privacy & Security. Scroll down and click Open Anyway next to Beluga.
+- Only do this if you got Beluga from someone you trust.
+
+
+怎么打开 BELUGA
+
+1. 把 Beluga 拖到“应用程序”（Applications）上。
+2. 从“应用程序”文件夹里打开 Beluga。
+
+这是早期版本，还没有经过 Apple 检查，所以第一次打开时 macOS 会拦住它：
+- 在 macOS 的提示里点“完成”，不要移到废纸篓。
+- 打开“系统设置”里的“隐私与安全性”，往下滚动，在 Beluga 旁边点“仍要打开”。
+- 只有当 Beluga 来自你信任的人时，才这样做。

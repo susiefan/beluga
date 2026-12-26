@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Beluga shader</title>
+<style>body{margin:0;display:flex;height:100vh;font:14px Menlo,monospace;background:#111;color:#ddd}canvas{flex:1;min-width:0}
+div{width:44%;display:flex;flex-direction:column}textarea{flex:1;background:#1b1b1f;color:#e8e8ea;border:0;padding:14px;font:inherit}p{margin:0;padding:10px 14px}</style>
+<canvas id="c" width="900" height="900"></canvas><div><p id="s">…</p><textarea id="t" spellcheck="false" aria-label="Shader code">precision mediump float;
+uniform float time;
+uniform vec2 size;
+void main() {
+  vec2 p = gl_FragCoord.xy / size;
+  float wave = 0.5 + 0.5 * sin(p.x * 6.0 + time * 0.3);
+  gl_FragColor = vec4(vec3(wave * 0.6), 1.0);
+}</textarea></div>
+<script>
+const gl=c.getContext('webgl');let prog=null;gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+function part(k,src){const x=gl.createShader(k);gl.shaderSource(x,src);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x}
+function build(){try{const n=gl.createProgram();gl.attachShader(n,part(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+gl.attachShader(n,part(gl.FRAGMENT_SHADER,t.value));gl.bindAttribLocation(n,0,'a');gl.linkProgram(n);prog=n;s.textContent='Running: the picture updates as you edit';}
+catch(e){s.textContent='Error: '+e}}
+t.oninput=build;build();gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+(function draw(ms){if(prog){gl.useProgram(prog);gl.uniform1f(gl.getUniformLocation(prog,'time'),ms/1000);gl.uniform2f(gl.getUniformLocation(prog,'size'),c.width,c.height);gl.drawArrays(gl.TRIANGLES,0,3)}requestAnimationFrame(draw)})(0);
+</script>

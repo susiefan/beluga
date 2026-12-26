@@ -1,0 +1,14 @@
+#!/bin/bash
+# Runs the Claude Code that ships inside the Claude desktop app (unmodified),
+# so you can sign it in once with /login. Beluga's server uses the same binary.
+BIN="${BELUGA_CLAUDE_BIN:-$(ls -td "$HOME/Library/Application Support/Claude/claude-code/"*/*/claude.app/Contents/MacOS/claude 2>/dev/null | head -1)}"
+for other in "$HOME/.local/bin/claude" "$HOME/.claude/local/claude" /usr/local/bin/claude /opt/homebrew/bin/claude "$(command -v claude || true)"; do
+  if [ -z "$BIN" ] && [ -x "$other" ]; then BIN="$other"; fi      # Claude Code on its own, the same places Beluga looks
+done
+if [ -z "$BIN" ] || [ ! -x "$BIN" ]; then
+  echo "Claude Code not found. Install it, or set BELUGA_CLAUDE_BIN." >&2
+  exit 1
+fi
+# Use this binary's own login, not settings inherited from a parent Claude app.
+for v in $(env | grep -o -E '^(CLAUDE[A-Z_]*|ANTHROPIC_[A-Z_]*)='); do unset "${v%=}"; done
+exec "$BIN" "$@"

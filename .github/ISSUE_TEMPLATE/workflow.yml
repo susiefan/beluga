@@ -1,0 +1,44 @@
+name: Post a workflow from your repo
+description: You keep a Beluga workflow in your own repo and want it on the list.
+title: "Workflow: "
+labels: [workflow]
+body:
+  - type: markdown
+    attributes:
+      value: The file has to follow [the template](../blob/main/workflows/TEMPLATE.md) and hold no personal details. Use made-up examples.
+  - type: input
+    id: name
+    attributes: {label: Name, description: Lowercase words with hyphens, placeholder: find-a-moment-in-a-video}
+    validations: {required: true}
+  - type: textarea
+    id: description
+    attributes: {label: What it does, and when to use it, description: One or two sentences}
+    validations: {required: true}
+  - type: input
+    id: repo
+    attributes: {label: Your repo, placeholder: "https://github.com/your-github-name/your-repo"}
+    validations: {required: true}
+  - type: input
+    id: file
+    attributes: {label: The file in it, value: SKILL.md}
+    validations: {required: true}
+  - type: input
+    id: commit
+    attributes: {label: Commit ID, description: The full 40 characters}
+    validations: {required: true}
+  - type: input
+    id: apps
+    attributes: {label: Apps it uses, placeholder: "Finder, QuickTime Player"}
+    validations: {required: true}
+  - type: dropdown
+    id: license
+    attributes: {label: License, options: [MIT, Apache-2.0, CC0-1.0, CC-BY-4.0]}
+    validations: {required: true}
+  - type: checkboxes
+    id: promises
+    attributes:
+      label: Before you post
+      options:
+        - {label: I ran it on my own Mac and it worked., required: true}
+        - {label: It has no personal details; every example is made up., required: true}
+        - {label: "It stops and asks before it sends, buys, deletes or changes settings.", required: true}

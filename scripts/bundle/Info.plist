@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Beluga</string>
+  <key>CFBundleDisplayName</key><string>Beluga</string>
+  <key>CFBundleIdentifier</key><string>dev.beluga.preview</string>
+  <key>CFBundleVersion</key><string>0.1.0</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleExecutable</key><string>Beluga</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHumanReadableCopyright</key><string>Developer preview by Alya in Tech</string>
+  <key>NSMicrophoneUsageDescription</key><string>Beluga listens after you click the mic, until you press Stop.</string>
+  <key>NSCameraUsageDescription</key><string>Beluga looks through the camera only when you choose to show it something.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Beluga shows your words while you talk.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Beluga can open the apps you ask it to use.</string>
+</dict>
+</plist>

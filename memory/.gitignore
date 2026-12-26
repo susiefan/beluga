@@ -1,0 +1,4 @@
+# Your memory stays on your Mac: nothing here is committed except the README.
+*
+!.gitignore
+!README.md

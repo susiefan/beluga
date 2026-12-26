@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!-- The first window of the downloaded Beluga: the language, what is needed, the downloads. scripts/launcher.m shows it and does the work; Beluga's own panel
+     goes on from there with permissions, the sign-in and how it listens. The whale comes from the panel's drawing (scripts/whale_svg.py). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beluga</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;color:#25345b;background:linear-gradient(160deg,#fdfeff,#eff6ff 55%,#f4f0ff);-webkit-user-select:none;user-select:none;cursor:default;-webkit-font-smoothing:antialiased}
+main{min-height:100%;max-width:480px;margin:0 auto;padding:44px 40px 30px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.whale{width:200px;height:150px;flex-shrink:0;display:grid;place-items:center;position:relative}
+.whale::before{content:'';position:absolute;inset:6px 0 18px;background:radial-gradient(closest-side,#c6e4ff99,#dcd3ff55 60%,transparent);border-radius:50%}
+.whale svg{width:176px;height:176px;position:relative;animation:float 4.3s ease-in-out infinite}
+.whale #tail{transform-origin:114px 69px;animation:tail 3.3s ease-in-out infinite}.whale #eye{transform-origin:47px 56px;animation:blink 5s infinite}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
+@keyframes tail{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(9deg)}}
+@keyframes blink{0%,43%,47%,100%{transform:scaleY(1)}45%{transform:scaleY(.08)}}
+.small .whale{height:104px}.small .whale svg{width:128px;height:128px}.small main{padding-top:34px}
+h1{font-size:25px;font-weight:650;letter-spacing:-.6px;margin:12px 0 0}
+p{font-size:14px;line-height:1.55;color:#66759a;margin:9px 0 0;max-width:360px}
+#rows{width:100%;flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;margin:16px 0}
+.row{display:flex;align-items:center;gap:12px;text-align:left;background:#ffffffc4;border:1px solid #e2eaf7;border-radius:15px;padding:12px 14px}
+.row b{display:block;font-size:13.5px;font-weight:600}.row small{display:block;font-size:12px;line-height:1.45;color:#7886a6;margin-top:2px}
+.row>span{flex:1;min-width:0}
+.n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;font-size:12px;font-weight:650;background:#e4ecfa;color:#5873a8}
+.ok .n{background:#2fb171;color:#fff}
+.bar{display:block;height:5px;border-radius:5px;background:#e1e9f7;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#78c6fb,#8f8df6);transition:width .5s ease}
+.ok .bar{display:none}
+.part{font-size:12px;font-variant-numeric:tabular-nums;color:#7886a6}
+#buttons{display:flex;gap:10px;width:100%;justify-content:center}
+button{font:600 14px -apple-system,"PingFang SC",sans-serif;color:#3f5a91;background:#fff;border:1px solid #dbe5f5;border-radius:14px;padding:12px 22px;min-width:128px;cursor:pointer}
+button:hover{background:#f3f8ff}button:focus-visible{outline:3px solid #9dbdfb;outline-offset:2px}
+button.main{color:#fff;border-color:transparent;background:linear-gradient(140deg,#5f9df6,#7f86f2)}button.main:hover{filter:brightness(1.05)}button:disabled{opacity:.45;cursor:default}
+.warn{color:#b4475f}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="whale" id="whale" aria-hidden="true"><!--WHALE--></div>
+<h1 id="title"></h1>
+<p id="sub" role="status"></p>
+<div id="rows"></div>
+<div id="buttons"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id), tell = (kind, more) => { const h = window.webkit && webkit.messageHandlers && webkit.messageHandlers.setup; if (h) h.postMessage({kind, ...more}); };
+let lang = 'en', info = {}, part = {python: 0, packages: 0, voice: 0}, shown = '';
+const WORDS = {
+  en: {
+    move: ['Move me to Applications first', 'In the window I came in, drag Beluga onto the Applications folder. Then open me from there.', 'OK'],
+    need: ['Let’s get you set up', 'You only do this once, and I’ll guide you through it.', 'Download and continue'],
+    list: [['Download what I run on', 'About 800 MB. Most of it recognizes speech right on this Mac, so your voice never has to be sent away for that.'],
+      ['Allow me to hear, see and click', 'macOS asks you about each one, and you decide.'],
+      ['Connect your Claude or ChatGPT plan', 'I run on your own plan. I have no account and no password of yours.'],
+      ['Choose how I listen', 'Only after a click, or whenever you say “Beluga”.']],
+    space: gb => 'You need about 3 GB of free space, and this Mac has ' + gb + ' GB. Free up some space, then open me again.',
+    get: ['Getting everything ready', 'You can go on using your Mac. If you quit, I’ll go on from here next time.'],
+    python: ['My engine', 'The Python I run on'], packages: ['My tools', 'To use your apps and read melodies'], voice: ['My ears', 'Speech recognition, in Chinese and English'],
+    fail: 'That didn’t work', again: 'Try again', quit: 'Quit',
+    why: {python: 'I couldn’t download my engine.', packages: 'I couldn’t download my tools.', voice: 'I couldn’t download my speech recognition.', net: ' Check your internet connection, then try again. I’ll go on from where I stopped.',
+      mac: 'I don’t run on this kind of Mac.', start: 'Everything is here, but it doesn’t start on this Mac. The details are in setup.log, in Beluga’s folder.', code: 'I couldn’t save my own files. Is the disk full?', other: 'Something went wrong. Try again.'},
+    done: ['I’m all here', 'Next: what I’m allowed to do, and your Claude or ChatGPT plan.', 'Continue'],
+  },
+  zh: {
+    move: ['先把我移到“应用程序”', '在刚才的窗口里，把 Beluga 拖到“应用程序”文件夹上，再从那里打开我。', '好'],
+    need: ['我们来设置一下', '只需要做一次，我会一步一步带你。', '下载并继续'],
+    list: [['下载我运行需要的东西', '大约 800 MB。大部分是语音识别，直接在这台 Mac 上运行，所以识别语音不用把你的声音传出去。'],
+      ['允许我听、看和点击', 'macOS 会一项一项问你，由你决定。'],
+      ['连接你的 Claude 或 ChatGPT', '我用你自己的套餐运行，没有你的账号，也没有你的密码。'],
+      ['选择我怎么听', '点一下再听，或者你一叫“白鲸”就听。']],
+    space: gb => '需要大约 3 GB 的空间，这台 Mac 还剩 ' + gb + ' GB。腾出一些空间后再打开我。',
+    get: ['正在准备', '你可以继续用 Mac。如果退出，下次会从这里继续。'],
+    python: ['引擎', '我运行用的 Python'], packages: ['工具', '用来操作你的软件、识别旋律'], voice: ['耳朵', '中文和英文的语音识别'],
+    fail: '没有成功', again: '再试一次', quit: '退出',
+    why: {python: '引擎没有下载成功。', packages: '工具没有下载成功。', voice: '语音识别没有下载成功。', net: '请检查网络，再试一次。会从停下的地方继续。',
+      mac: '这种 Mac 我还不能运行。', start: '东西都齐了，但在这台 Mac 上启动不了。详细信息在 Beluga 文件夹的 setup.log 里。', code: '没能保存我自己的文件。磁盘满了吗？', other: '出了点问题，再试一次。'},
+    done: ['都准备好了', '接下来：允许我做什么，以及连接你的 Claude 或 ChatGPT。', '继续'],
+  },
+};
+const T = () => WORDS[lang];
+function screen(name, title, sub, rows, buttons) {
+  shown = name;
+  document.documentElement.lang = lang;
+  document.body.className = rows.length > 3 ? 'small' : '';
+  $('title').textContent = title;
+  $('sub').textContent = sub;
+  $('sub').className = '';
+  $('rows').replaceChildren(...rows);
+  $('buttons').replaceChildren(...buttons.map(([label, go, main]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = go; if (main) b.className = 'main'; return b; }));
+  const first = $('buttons').querySelector('.main'); if (first) first.focus({preventScroll: true});
+}
+function row(n, title, words, id) {
+  const r = document.createElement('div'), i = document.createElement('span'), w = document.createElement('span'), b = document.createElement('b'), s = document.createElement('small');
+  r.className = 'row'; i.className = 'n'; i.style.flex = 'none'; i.textContent = n; b.textContent = title; s.textContent = words; w.append(b, s);
+  r.append(i, w);
+  if (id) { r.id = 'row-' + id; const bar = document.createElement('span'), p = document.createElement('span'); bar.className = 'bar'; bar.append(document.createElement('i')); w.append(bar); p.className = 'part'; p.style.flex = 'none'; r.append(p); }
+  return r;
+}
+const hello = () => screen('hello', 'Hi, I’m Beluga · 你好，我是白鲸', 'I live on your Mac, listen, and do things in your apps. Which language should I show? 我用哪种语言显示？', [],
+  [['English', () => pick('en'), info.speaks !== 'zh'], ['中文', () => pick('zh'), info.speaks === 'zh']]);
+function pick(to) { lang = to; tell('language', {use: to}); need(); }
+function need() {
+  screen('need', T().need[0], T().need[1], T().list.map(([a, b], i) => row(i + 1, a, b)), [[T().need[2], get, true]]);
+  if (info.free && info.free < 3) { $('sub').textContent = T().space(info.free.toFixed(1)); $('sub').className = 'warn'; $('buttons').firstChild.disabled = true; }
+}
+function get() {
+  screen('get', T().get[0], T().get[1], ['python', 'packages', 'voice'].map((k, i) => row(i + 1, T()[k][0], T()[k][1], k)), []);
+  Object.keys(part).forEach(paint);
+  tell('get');
+}
+function paint(k) {
+  const r = $('row-' + k); if (!r) return;
+  const full = part[k] >= 100;
+  r.classList.toggle('ok', full);
+  r.querySelector('.n').textContent = full ? '✓' : String(['python', 'packages', 'voice'].indexOf(k) + 1);
+  r.querySelector('.bar i').style.width = part[k] + '%';
+  r.querySelector('.part').textContent = full || !part[k] ? '' : part[k] + '%';
+}
+window.setup = {
+  start(i) { info = i; if (i.move) { lang = i.speaks; return screen('move', T().move[0], T().move[1], [], [[T().move[2], () => tell('quit'), true]]); } hello(); if (i.test) setup.walk(); },
+  step(k, n) { part[k] = Math.max(part[k], Math.min(100, n)); paint(k); },
+  failed(why) { const w = T().why; screen('failed', T().fail, (w[why] || w.other) + (['python', 'packages', 'voice'].includes(why) ? w.net : ''), [], [[T().quit, () => tell('quit')], ...(why === 'mac' ? [] : [[T().again, get, true]])]); if (info.test) setup.look('failed', ''); },
+  done() { Object.keys(part).forEach(k => setup.step(k, 100)); screen('done', T().done[0], T().done[1], [], [[T().done[2], () => tell('open'), true]]); if (info.test) setup.look('done', 'setup.next()'); },
+  // for tests: goes through it by itself, with a picture of every screen
+  look(name, then) { setTimeout(() => tell('look', {name, then, fits: document.documentElement.scrollHeight <= innerHeight && [...document.querySelectorAll('button')].every(b => b.getBoundingClientRect().bottom <= innerHeight - 12)}), 350); },
+  walk() { setup.look('hello', "pick('zh'); setup.look('need-zh', \"pick('en'); setup.look('need-en', 'setup.next()')\")"); },
+  next() { $('buttons').querySelector('.main').click(); if (shown === 'get') setup.look('get', ''); },
+};
+if (!$('whale').firstElementChild && location.protocol.startsWith('http')) fetch('whale.svg').then(r => r.ok ? r.text() : '').then(s => { $('whale').innerHTML = s; });
+</script>
+</body>
+</html>

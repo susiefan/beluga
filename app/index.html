@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Beluga</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;color:#25345b;background:#a4c5e7;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input{font:inherit}
+button{cursor:pointer;border:0;background:none;color:inherit;transition:all .22s ease}
+button:hover{transform:translateY(-1px);filter:brightness(1.05)}
+button:active{transform:scale(.95)}
+button:focus-visible,input:focus-visible{outline:2px solid #638cf8;outline-offset:4px}
+.scene{height:100dvh;min-height:420px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(155deg,#a7c5ef 0%,#d8e2f7 32%,#eddff3 56%,#a6cde6 100%)}
+.sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.glow{position:absolute;inset:0;background:radial-gradient(ellipse at 59% 32%,#fff5f3b0,transparent 48%);pointer-events:none}
+.grain{position:absolute;inset:0;opacity:.065;pointer-events:none;mix-blend-mode:multiply}
+.panel{width:min(396px,calc(100vw - 32px));position:relative;border-radius:29px;background:linear-gradient(140deg,rgba(255,255,255,.90),rgba(243,247,255,.82) 53%,rgba(246,244,255,.88));border:1px solid #ffffffec;backdrop-filter:blur(35px) saturate(145%);box-shadow:0 35px 80px -21px #243d7259,0 12px 30px -12px #4568a638,inset 0 1px 2px #fff,inset 0 -1px 3px #c0cde55c;z-index:5;animation:appear .55s cubic-bezier(.2,.88,.22,1.15);transition:width .4s,opacity .3s;user-select:none}
+@keyframes appear{from{opacity:0;transform:translateY(20px) scale(.93)}to{opacity:1;transform:translateY(0) scale(1)}}
+.top{height:52px;padding:13px 16px 5px 20px;display:flex;align-items:center;justify-content:space-between;cursor:grab;touch-action:none}
+.top:active{cursor:grabbing}
+.brand{font-size:15px;font-weight:650;letter-spacing:-.4px;display:flex;align-items:center;gap:7px;color:#435374}
+.brand svg{width:25px;height:24px}
+.controls{display:flex;align-items:center;gap:3px}
+.icon{width:29px;height:29px;display:grid;place-items:center;border-radius:9px;color:#7d8aa7;padding:0}
+.icon:hover,.icon.selected{background:#dce6fa;color:#4164bb}
+.icon svg{width:16px;height:16px;stroke-width:1.7}
+.hero{height:137px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:height .4s}
+.waves{width:100%;height:100%;position:absolute;inset:0}
+.whale-wrap{position:relative;width:124px;height:108px;z-index:2;animation:float 4.3s ease-in-out infinite;will-change:transform}
+/* The tail, the body and the eye are three drawings on top of each other. Each is painted once, shadow included, and only moved after that;
+   as one drawing, it was painted again 60 times a second. */
+.whale{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
+.tail{transform-origin:76% 57%;will-change:transform;animation:tail 3.3s ease-in-out infinite}
+@keyframes tail{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(9deg)}}
+.eye{transform-origin:31.3% 46.2%;will-change:transform;animation:blink 5s infinite}
+@keyframes blink{0%,43%,47%,100%{transform:scaleY(1)}45%{transform:scaleY(.08)}}
+.bubble{position:absolute;border-radius:50%;border:1px solid #fff;background:linear-gradient(135deg,#ffffffdc,#aacdff60);box-shadow:inset 0 0 4px #fff,0 2px 4px #719be623;animation:bub 4.6s ease-in-out infinite}
+.b1{width:10px;height:10px;top:12px;left:30%}
+.b2{width:6px;height:6px;top:30px;left:27%;animation-delay:-1.8s}
+.b3{width:7px;height:7px;top:16px;right:31%;animation-delay:-2.6s}
+@keyframes bub{0%,100%{opacity:.5;transform:translateY(4px)}50%{opacity:1;transform:translateY(-5px)}}
+.halo{width:190px;height:115px;position:absolute;background:radial-gradient(ellipse,#eefaff 8%,#baedff59 36%,#d6ccff43 57%,transparent 71%);filter:blur(8px);border-radius:50%}
+.copy{text-align:center;padding:0 22px 18px}
+h1{font-size:21px;font-weight:600;letter-spacing:-.77px;line-height:1.28;margin:0;color:#29395e}
+.sub{font-size:13px;color:#7d8aa6;line-height:1.5;letter-spacing:-.1px;margin-top:6px}
+.composer{margin:0 15px 15px;display:flex;align-items:center;gap:10px;padding:6px 7px 6px 13px;height:55px;border-radius:18px;background:#ffffffbe;border:1px solid #fff;box-shadow:0 2px 9px #677ca210,inset 0 1px 4px #a9bad51a}
+.composer:focus-within{box-shadow:0 0 0 2px #a7bfff82}
+/* One big button to talk. The text bar is there only once you start typing. */
+.composer.solo,.composer.solo:focus-within{flex-direction:column;height:auto;gap:9px;padding:2px 0 3px;background:none;border-color:transparent;box-shadow:none}
+.solo .keyboard,.solo #entry,.solo #send{display:none}
+.solo .mic{width:66px;height:66px;border-radius:50%}
+.solo .mic svg{width:27px;height:27px}
+.panel.working .solo .mic{width:54px;height:54px}
+.mic-says{font-size:12.5px;line-height:1.35;color:#7d8aa6;text-align:center;min-height:17px}
+.composer:not(.solo) .mic-says{display:none}
+#halt{width:auto;padding:0 11px;font-size:12.5px;font-weight:550;white-space:nowrap}
+.keyboard{color:#8796b8;flex-shrink:0;display:grid;place-items:center}
+input{width:100%;min-width:0;flex:1;border:none;outline:none!important;background:none;color:#324364;font-size:14px;letter-spacing:-.2px;padding:0}
+input::placeholder{color:#96a3bc}
+.mic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex-shrink:0;color:white;background:linear-gradient(140deg,#78c6fb 0%,#6b91f9 48%,#9e88f5 100%);box-shadow:0 4px 11px #7397e34b,inset 0 1px 2px #ffffff9c;position:relative}
+.mic svg{width:21px;height:21px}
+.mic.live{background:linear-gradient(145deg,#f1a5bc,#e881a5);box-shadow:0 4px 12px #e58aa33b}
+.status{font-size:11.5px;font-weight:500;display:flex;align-items:center;gap:6px;color:#6184c4;margin-left:10px;letter-spacing:0}
+.dot{width:6px;height:6px;border-radius:50%;background:#6a97f5;box-shadow:0 0 0 3px #729aff1d;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px #729aff05;opacity:.55}}
+.options{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:0 15px 15px}
+.option{font-size:12px;line-height:1.2;color:#526b9d;padding:9px 12px;border-radius:12px;background:#fff9;border:1px solid #dce6f5;display:flex;align-items:center;gap:5px}
+.option:hover{background:#e5edff}
+.option svg{width:14px;height:14px}
+.task{margin:0 16px 15px;border:1px solid #e1e8f5;background:#ffffff93;border-radius:17px;padding:14px;text-align:left}
+.task-row{display:flex;align-items:center;gap:10px}
+.appicon{height:35px;width:35px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(140deg,#a1b6ff,#a193e6);color:white;flex-shrink:0}
+.appicon svg{width:20px;height:20px}
+.task-title{font-size:13px;font-weight:600;letter-spacing:-.2px}
+.task-sub{font-size:12px;color:#8491ad;margin-top:4px}
+.track{height:4px;background:#e4e9f5;border-radius:5px;margin-top:13px;overflow:hidden}
+.track div{height:100%;background:linear-gradient(90deg,#7fcbed,#8e91ee,#e9a7dc);border-radius:5px;transition:width .3s}
+.pause{margin-left:auto;width:30px;height:30px;border-radius:10px;background:#edf1fb;display:grid;place-items:center;color:#657ab0}
+.pause svg{width:15px;height:15px}
+.panel.active .hero{height:115px}
+.panel.active .whale-wrap{width:106px;height:95px}
+.panel.active h1{font-size:19px}
+.panel.working .hero{height:92px}
+.panel.working .whale-wrap{width:90px;height:80px}
+.panel.working .copy{padding-bottom:14px}
+.panel.working .sub{font-size:12px}
+.panel.live .halo{animation:pulseHalo 2.6s infinite}
+@keyframes pulseHalo{50%{transform:scale(1.25);opacity:.9}}
+.compact{z-index:6;display:flex;align-items:center;gap:9px;padding:7px 8px 7px 13px;border-radius:30px;border:1px solid #fffd;background:#f5f8fff0;box-shadow:0 12px 30px #36518a38;backdrop-filter:blur(22px);animation:appear .3s ease;color:#47628d}
+.compact-main{display:flex;align-items:center;gap:9px;padding:2px 4px;font-size:13px;font-weight:550}
+.compact-stop{background:#ffe4ee;color:#d46a91;border-radius:50%;width:30px;height:30px;display:grid;place-items:center}
+.compact-stop svg{height:15px;width:15px}
+.miniwave{display:flex;align-items:center;gap:3px;height:24px}
+.miniwave i{width:3px;display:block;border-radius:2px;background:linear-gradient(#8dd4f5,#9b8df8);animation:equalize .85s ease-in-out infinite alternate}
+@keyframes equalize{from{transform:scaleY(.4)}to{transform:scaleY(1.1)}}
+.hide{display:none!important}
+.guide{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:12px;z-index:4;max-width:96%;width:max-content}
+.demo-controls{display:flex;align-items:center;justify-content:center;gap:3px;background:#f7faff7d;padding:4px;border:1px solid #ffffff80;border-radius:15px;backdrop-filter:blur(22px);box-shadow:0 5px 18px #37567f12}
+.demo-controls button{border-radius:11px;font-weight:500;font-size:12px;color:#3f5b7b;letter-spacing:-.1px;padding:8px 13px;white-space:nowrap}
+.demo-controls button.current{background:#ffffffdf;box-shadow:0 2px 6px #587dac22;color:#314a70}
+.demo-note{font-size:11px;font-weight:500;color:#355679;display:flex;align-items:center;gap:6px;text-shadow:0 1px 5px #fff9;white-space:nowrap}
+.key{padding:2px 5px;border:1px solid #ffffffba;border-radius:5px;background:#ffffff58;font-size:11px}
+.desktop-label{position:absolute;top:22px;left:25px;font-weight:600;font-size:12px;letter-spacing:1.5px;color:#4a688c9e;display:flex;gap:8px;align-items:center}
+.desktop-label small{font-size:10px;font-weight:500;letter-spacing:.8px}
+@media(max-height:650px){.guide{bottom:12px;gap:6px}.panel{transform:scale(.9)}.desktop-label{display:none}.hero{height:110px}.scene{padding-bottom:54px}}
+@media(max-width:450px){.demo-controls button{padding:8px 9px;font-size:11px}.guide{bottom:20px}.desktop-label{top:20px;left:20px}.panel{border-radius:26px}.demo-note{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="scene" id="scene">
+<svg class="sky" viewBox="0 0 1440 940" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#9cb9df"/><stop offset=".45" stop-color="#91bad8"/><stop offset="1" stop-color="#6fa8c8"/></linearGradient>
+<linearGradient id="mountain" x2=".8" y2="1"><stop stop-color="#8491c3"/><stop offset="1" stop-color="#b2c8eb"/></linearGradient>
+<linearGradient id="front" x2=".6" y2="1"><stop stop-color="#5e8bae"/><stop offset="1" stop-color="#a3bce0"/></linearGradient>
+<linearGradient id="mist"><stop stop-color="#c0d3f6" stop-opacity="0"/><stop offset=".5" stop-color="#f5e4e9" stop-opacity=".9"/><stop offset="1" stop-color="#e1eaff" stop-opacity="0"/></linearGradient>
+<radialGradient id="sunGlow"><stop stop-color="#fff9dc"/><stop offset="1" stop-color="#ffe0e800"/></radialGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="13"/></filter>
+</defs>
+<circle cx="1005" cy="296" r="250" fill="url(#sunGlow)" opacity=".8"/>
+<circle cx="1005" cy="296" r="52" fill="#fff9ed" opacity=".85"/>
+<path d="M0 540C190 485 219 409 378 435S600 530 771 489 980 358 1140 398 1340 469 1440 383V650H0Z" fill="#bcc7e4" opacity=".7"/>
+<path d="M0 334C127 350 206 435 340 476S557 530 746 555 1010 487 1164 468 1330 434 1440 366V625H0Z" fill="url(#mountain)" opacity=".8"/>
+<path d="M0 410C130 401 271 550 450 558S699 596 852 588 1220 501 1440 458V640H0Z" fill="#a5bad9"/>
+<path d="M0 491C123 511 196 584 312 589L551 615 0 655Z" fill="url(#front)"/>
+<path d="M1440 407C1320 412 1240 524 1140 552S938 594 813 624H1440Z" fill="url(#front)"/>
+<rect y="613" width="1440" height="327" fill="url(#sea)"/>
+<ellipse cx="868" cy="613" rx="784" ry="38" fill="url(#mist)" filter="url(#blur)"/>
+<path d="M0 616Q200 630 403 647T709 641 1041 628 1440 631V613H0Z" fill="#a5bedc" opacity=".65"/>
+<path d="M0 656Q260 710 481 680T910 686 1440 650V940H0Z" fill="#8cbbda" opacity=".75"/>
+<path d="M0 751Q387 682 765 755T1440 702V940H0Z" fill="#84b4d4" opacity=".55"/>
+<g id="ripples"></g>
+<path d="M0 800Q400 749 768 822T1440 778V940H0Z" fill="#79aecf" opacity=".55"/>
+</svg>
+<div class="glow"></div>
+<svg class="grain" width="100%" height="100%"><filter id="noise"><feTurbulence baseFrequency=".72" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#noise)"/></svg>
+
+<div class="desktop-label">BELUGA <small> / DESKTOP CONCEPT</small></div>
+
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="logo" viewBox="0 0 34 26">
+<path d="M3 11C3 5 9 3 14 4C21 4 22 12 27 13C28 9 31 8 33 9C33 13 31 15 29 16C31 17 32 20 31 22C27 22 25 20 24 18C19 22 8 22 4 17Q0 17 1 14Q1 12 3 11Z" fill="currentColor"/>
+<circle cx="8" cy="11" r="1.4" fill="white"/><path d="M3 15Q7 17 10 14" stroke="white" stroke-width="1.15" fill="none" stroke-linecap="round"/>
+</symbol>
+<symbol id="microphone" viewBox="0 0 24 24">
+<rect x="8.5" y="2.5" width="7" height="13" rx="3.5" stroke="currentColor" stroke-width="1.8" fill="none"/>
+<path d="M5 10V12a7 7 0 0 0 14 0v-2M12 19v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+</symbol>
+<symbol id="square" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="4" fill="currentColor"/></symbol>
+<symbol id="send" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+<symbol id="music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13M9 9l12-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><ellipse cx="6" cy="18" rx="3.5" ry="2.8" fill="currentColor"/><ellipse cx="18" cy="16" rx="3.5" ry="2.8" fill="currentColor"/></symbol>
+<symbol id="cart" viewBox="0 0 24 24"><path d="M2 3h3l3 13h11l3-10H6M9 20h.1M18 20h.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="m4 7 8 6 8-6" stroke="currentColor" stroke-width="1.8" fill="none"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="2" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="2" fill="currentColor"/></symbol>
+</defs>
+</svg>
+
+<main class="panel" id="panel">
+<header class="top" id="drag">
+<div class="brand"><svg style="color:#6389db"><use href="#logo"/></svg>Beluga<span id="status" class="status hide"></span></div>
+<div class="controls">
+<button class="icon" id="min" title="Minimize · Option + Space" aria-label="Minimize">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M5 12h14"/></svg>
+</button>
+</div>
+</header>
+
+<div class="hero">
+<div class="halo"></div>
+<svg class="waves" viewBox="0 0 400 140" preserveAspectRatio="none">
+<defs>
+<linearGradient id="waveGrad"><stop stop-color="#80c9f9" stop-opacity="0"/><stop offset=".13" stop-color="#65c4fa"/><stop offset=".4" stop-color="#858cf9"/><stop offset=".63" stop-color="#ad8bf7"/><stop offset=".85" stop-color="#f4a2ce"/><stop offset="1" stop-color="#f1a7c4" stop-opacity="0"/></linearGradient>
+<linearGradient id="waveGrad2"><stop stop-color="#80d6f9" stop-opacity="0"/><stop offset=".22" stop-color="#78ddf7"/><stop offset=".58" stop-color="#bd9bff"/><stop offset=".83" stop-color="#85b2ff"/><stop offset="1" stop-color="#9b9af9" stop-opacity="0"/></linearGradient>
+</defs>
+<g id="waveLines"></g>
+</svg>
+<div class="bubble b1"></div><div class="bubble b2"></div><div class="bubble b3"></div>
+<div class="whale-wrap">
+<svg class="whale tail" viewBox="0 0 150 122">
+<g filter="url(#soft)">
+<path d="M103 64C114 59 121 52 124 43C126 33 135 30 143 33C145 43 141 50 133 55C143 53 149 58 148 64C139 72 126 73 119 68L110 77Z" fill="url(#tailGrad)" stroke="#b4caf1" stroke-width=".7"/>
+<path d="M125 58Q138 52 146 62Q138 58 125 62Z" fill="#fff" opacity=".6"/>
+</g>
+</svg>
+<svg class="whale" viewBox="0 0 150 122">
+<defs>
+<radialGradient id="bodyGrad" cx=".33" cy=".19" r=".88">
+<stop stop-color="#fff"/><stop offset=".28" stop-color="#fbfdff"/><stop offset=".58" stop-color="#e0f2ff"/><stop offset=".82" stop-color="#bdd9fc"/><stop offset="1" stop-color="#b3bdf0"/>
+</radialGradient>
+<linearGradient id="finGrad" x2=".45" y2="1"><stop stop-color="#effaff"/><stop offset="1" stop-color="#a6c2f2"/></linearGradient>
+<radialGradient id="cheek"><stop stop-color="#ffbad1" stop-opacity=".85"/><stop offset="1" stop-color="#ffbddb" stop-opacity="0"/></radialGradient>
+<linearGradient id="belly" x2=".5" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient>
+<linearGradient id="tailGrad" x1="0" x2=".6" y2="1"><stop stop-color="#fafeff"/><stop offset=".55" stop-color="#daefff"/><stop offset="1" stop-color="#a3bff0"/></linearGradient>
+<filter id="shadow" x="-30%" y="-200%" width="160%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="soft" x="-40%" y="-40%" width="180%" height="200%"><feDropShadow dx="0" dy="14.5" stdDeviation="13" flood-color="#5e7dd3" flood-opacity=".23"/></filter>
+</defs>
+<ellipse cx="74" cy="107" rx="37" ry="4.2" fill="#7d96de" opacity=".18" filter="url(#shadow)"/>
+<g filter="url(#soft)">
+<path d="M65 73Q82 86 80 98Q67 98 58 81" fill="#a8c1ed"/>
+<path d="M19 55C18 37 29 23 47 19C68 14 85 25 94 43C102 56 111 63 123 57C127 66 119 78 104 85C83 96 52 94 30 80C18 79 7 75 6 68Q4 60 19 55Z" fill="url(#bodyGrad)" stroke="#c5d9f8" stroke-width=".8"/>
+<path d="M8 68Q26 73 41 65C51 72 56 80 77 83C93 86 109 78 118 70C100 96 58 99 30 80Q10 80 8 68Z" fill="url(#belly)"/>
+<path d="M23 48C23 31 42 19 57 22C42 23 30 35 28 46Q26 51 23 48Z" fill="white" opacity=".93"/>
+<ellipse cx="56" cy="65" rx="11" ry="6.8" fill="url(#cheek)"/>
+<path d="M10 68Q23 74 35 67" fill="none" stroke="#708ab8" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M59 72Q74 71 88 87C91 93 87 98 81 97Q65 94 59 77Z" fill="url(#finGrad)" stroke="#bfd7f6" stroke-width=".7"/>
+<path d="M60 74Q74 75 84 88" fill="none" stroke="white" opacity=".75" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M17 58Q11 60 10 64" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/>
+</g>
+</svg>
+<svg class="whale eye" viewBox="0 0 150 122">
+<ellipse cx="47" cy="56" rx="4.4" ry="5.6" fill="#263d65"/>
+<circle cx="45.9" cy="54.4" r="1.55" fill="white"/>
+</svg>
+</div>
+</div>
+
+<section class="copy" aria-live="polite">
+<h1 id="headline">What can I do for you?</h1>
+<div class="sub" id="subtitle">Click the mic to start talking.</div>
+</section>
+
+<div class="task hide" id="task">
+<div class="task-row">
+<div class="appicon" id="appIcon"><svg><use href="#music"/></svg></div>
+<div style="flex:1"><div class="task-title" id="taskTitle"></div><div class="task-sub" id="taskSub"></div></div>
+<button class="pause" id="interrupt" title="Interrupt task" aria-label="Interrupt task"><svg><use href="#pause"/></svg></button>
+<button type="button" class="pause hide" id="halt" title="Stop this task" aria-label="Stop this task">Stop task</button>
+</div>
+<div class="track" id="track"><div id="progress"></div></div>
+</div>
+<div class="options hide" id="options"></div>
+
+<form class="composer solo" id="form">
+<div class="keyboard">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+<rect x="2" y="5" width="20" height="14" rx="3"/>
+<path d="M6 9h.2M10 9h.2M14 9h.2M18 9h.2M6 12h.2M10 12h.2M14 12h.2M18 12h.2M8 15h8"/>
+</svg>
+</div>
+<input id="entry" type="text" aria-label="Type a request" autocomplete="off" placeholder="Ask Beluga anything…" maxlength="180">
+<button type="submit" id="send" class="mic hide" title="Send" aria-label="Send request"><svg><use href="#send"/></svg></button>
+<button type="button" id="mic" class="mic" title="Start voice session" aria-label="Start voice session"><svg><use href="#microphone"/></svg></button>
+<div class="mic-says" id="micSays"></div>
+</form>
+</main>
+
+<div class="compact hide" id="compact">
+<button class="compact-main" id="expand" title="Open Beluga">
+<svg width="24" height="23" style="color:#6792db"><use href="#logo"/></svg>
+<span id="miniText">Beluga</span>
+<span class="miniwave hide" id="miniWave"><i style="height:8px"></i><i style="height:16px;animation-delay:-.4s"></i><i style="height:22px;animation-delay:-.2s"></i><i style="height:12px;animation-delay:-.6s"></i><i style="height:7px"></i></span>
+</button>
+<button class="compact-stop hide" id="miniStop" aria-label="Stop this task" title="Stop this task"><svg><use href="#square"/></svg></button>
+</div>
+
+<div class="guide">
+<div class="demo-controls" aria-label="Preview interface states">
+<button data-state="idle" class="current">Ready</button>
+<button data-state="listen">Listening</button>
+<button data-state="work">Working</button>
+<button data-state="done">Result</button>
+<button data-state="mini">Mini</button>
+</div>
+<div class="demo-note"><span class="key">⌥ Space</span> Toggle panel · Interactive mockup · Simulated mic</div>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+let seed=12;
+function random(){seed=(seed*16807)%2147483647;return seed/2147483647}
+for(let i=0;i<165;i++){
+ let e=document.createElementNS(NS,'path'),x=random()*1440,y=618+random()*290,w=12+random()*150;
+ e.setAttribute('d',`M${x} ${y}q${w*.5} ${random()*3-1.5} ${w} 0`);
+ e.setAttribute('fill','none');e.setAttribute('stroke',random()>.32?'#fff':'#416fa2');
+ e.setAttribute('stroke-width',.5+random()*1.4);e.setAttribute('opacity',random()*.18);
+ $('ripples').append(e);
+}
+let lines=[];
+for(let i=0;i<27;i++){
+ let p=document.createElementNS(NS,'path');
+ p.setAttribute('fill','none');
+ p.setAttribute('stroke',i<17?'url(#waveGrad)':'url(#waveGrad2)');
+ p.setAttribute('stroke-width',i%5===0?'1.3':'.8');
+ p.setAttribute('opacity',.19+(i%6)*.055);
+ $('waveLines').append(p);lines.push(p)
+}
+let state='idle',live=false,mini=false,kind='music',pct=0,timer=null,bpm=112,quantity=2,custom='',lastTime=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function waveLoop(t){
+ if(t-lastTime>35||!lastTime){
+  lastTime=t;
+  let time=reduced?0:t*.001;
+  let level=state==='listen'?1.65:state==='work'?1.17:.75;
+  lines.forEach((p,i)=>{
+   let d='',a=i<17?i/16:(i-17)/9;
+   for(let x=0;x<=400;x+=4){
+    let u=x/400,env=Math.pow(Math.sin(u*Math.PI),.75);
+    let amp=level*(19+12*Math.sin(a*3.14)+4*Math.sin(time*1.7+a));
+    let y=76+env*(Math.sin(x*.032+time*(live?2.6:.8)+a*2.8+(i>=17?2:0))*amp*.8+Math.sin(x*.059-time*.9+a*4)*6+Math.sin(x*.017+time+a*2)*5);
+    d+=(x===0?'M':'L')+x+' '+y.toFixed(2);
+   }
+   p.setAttribute('d',d)
+  })
+ }
+ if(!reduced)requestAnimationFrame(waveLoop)
+}
+waveLoop(0);
+function icon(name){return '<svg><use href="#'+name+'"/></svg>'}
+function text(h,s){$('headline').textContent=h;$('subtitle').textContent=s}
+function options(items){
+ $('options').replaceChildren();
+ items.forEach(([label,fn,ic])=>{
+ let b=document.createElement('button');b.type='button';b.className='option';
+ if(ic)b.innerHTML=icon(ic);
+ b.append(document.createTextNode(label));b.onclick=fn;$('options').append(b)
+ });
+ $('options').classList.toggle('hide',!items.length);
+}
+function update(){
+ $('panel').classList.toggle('active',state!=='idle');
+ $('panel').classList.toggle('working',['work','done','pause','review'].includes(state));
+ $('panel').classList.toggle('live',live);
+ $('panel').classList.toggle('hide',mini);
+ $('compact').classList.toggle('hide',!mini);
+ $('mic').classList.toggle('live',live);
+ $('mic').innerHTML=icon(live?'square':'microphone');
+ $('mic').title=live?'Turn the mic off':'Start voice session';
+ $('mic').setAttribute('aria-label',$('mic').title);
+ $('status').classList.toggle('hide',!live);
+ $('status').innerHTML='<span class="dot"></span>Mic on';
+ $('miniWave').classList.toggle('hide',!live);
+ $('miniStop').classList.toggle('hide',state!=='work'&&state!=='pause');
+ $('halt').classList.toggle('hide',state!=='work'&&state!=='pause');
+ $('miniText').textContent=state==='work'?'Working…':state==='done'?'Finished':state==='pause'?'Paused':state==='review'?'Review':live?'Listening':'Beluga';
+ $('entry').placeholder=live?'Type a follow-up…':'Ask Beluga anything…';
+ document.querySelectorAll('[data-state]').forEach(b=>b.classList.toggle('current',b.dataset.state===(mini?'mini':state)));
+ entryChanged()
+}
+function entryChanged(){
+ let has=$('entry').value.trim().length>0;
+ $('send').classList.toggle('hide',!has);
+ $('mic').classList.toggle('hide',has&&!live)
+}
+function stopTimer(){clearInterval(timer);timer=null}
+function idle(){
+ stopTimer();state='idle';live=false;mini=false;
+ $('task').classList.add('hide');$('entry').value='';
+ text('What can I do for you?','Click the mic to start talking.');
+ options([]);update()
+}
+function listen(){
+ stopTimer();state='listen';live=true;mini=false;
+ $('task').classList.add('hide');
+ text('I’m listening…','Go ahead, or try a sample request.');
+ options([['Hum to MIDI',()=>run('music'),'music'],['Groceries',()=>run('cart'),'cart'],['Gmail',()=>run('mail'),'mail']]);update()
+}
+const data={
+ music:{title:'Logic Pro',steps:['Listening to the melody','Finding the notes','Setting the tempo','Creating the MIDI track'],result:'Your melody is ready.'},
+ cart:{title:'Grocery cart',steps:['Reading the shopping list','Checking previous orders','Matching items','Updating your cart'],result:'Your cart is ready.'},
+ mail:{title:'Gmail',steps:['Searching promotions','Checking senders','Excluding attachments','Preparing your review'],result:'I found 36 promotions.'},
+ custom:{title:'Your request',steps:['Reading your request','Checking the context','Preparing a preview','Finishing up'],result:'Preview complete.'}
+}
+function renderTask(){
+ let d=data[kind];
+ $('task').classList.remove('hide');
+ $('appIcon').innerHTML=icon(kind==='custom'?'logo':kind);
+ $('appIcon').style.background=kind==='cart'?'linear-gradient(140deg,#70cbbd,#70aeca)':kind==='mail'?'linear-gradient(140deg,#f1a5b6,#bb93eb)':'linear-gradient(140deg,#8db9fb,#9983e8)';
+ $('taskTitle').textContent=d.title;
+ $('taskSub').textContent=d.steps[Math.min(3,Math.floor(pct/25))]+'…';
+ $('track').classList.remove('hide');$('progress').style.width=pct+'%';
+ $('interrupt').classList.remove('hide');$('interrupt').innerHTML=icon('pause');
+ $('interrupt').onclick=pauseTask;
+}
+function run(k,resume=false){
+ stopTimer();kind=k;state='work';if(!resume)pct=0;
+ let headline={music:'Turning your hum into MIDI',cart:'Putting your order together',mail:'Reviewing your inbox',custom:'Working on your request'};
+ text(headline[k],live?'You can interrupt me anytime.':'You can pause or change the request.');
+ options([]);renderTask();update();
+ timer=setInterval(()=>{
+  if(state!=='work')return;
+  pct+=1.25;renderTask();if(pct>=100)result()
+ },100)
+}
+function pauseTask(){
+ stopTimer();state='pause';
+ text('Okay, I’ve paused.','What would you like to change?');
+ $('taskSub').textContent='Paused at '+Math.round(pct)+'%';
+ $('interrupt').classList.add('hide');
+ let opts=[['Resume',()=>run(kind,true)]];
+ if(kind==='music')opts.push(['Make it faster',()=>{bpm=120;run(kind,true)}]);
+ if(kind==='cart')opts.push(['Make it 3',()=>{quantity=3;run(kind,true)}]);
+ opts.push(['Cancel task',()=>live?listen():idle()]);
+ options(opts);update()
+}
+function result(){
+ stopTimer();state='done';pct=100;
+ let d=data[kind];renderTask();
+ $('track').classList.add('hide');$('interrupt').classList.add('hide');
+ $('appIcon').innerHTML=icon('check');
+ $('appIcon').style.background='linear-gradient(140deg,#72d5bd,#65b9cc)';
+ if(kind==='music'){
+ text(d.result,'I’d suggest '+bpm+' BPM for a pop feel.');
+ $('taskTitle').textContent='Melody.mid';$('taskSub').textContent='8 bars · '+bpm+' BPM · Piano';
+ options([['Play preview',playMelody,'music'],[bpm===112?'Try 120 BPM':'Try 112 BPM',()=>{bpm=bpm===112?120:112;result()}],['Done',()=>live?listen():idle()]])
+ }else if(kind==='cart'){
+ text(d.result,'Review your items before checkout.');
+ $('taskTitle').textContent='8 items · Simulated cart';$('taskSub').textContent=quantity+' cartons of oat milk · 5–6 PM';
+ options([['Change quantity',()=>{quantity=quantity===2?3:2;result()}],['Review order',()=>{text('Review your order','Simulated checkout · No purchase will be made.');$('taskSub').textContent=quantity+' cartons · $1 tip · 5–6 PM';options([['Back',result],['Finish demo',()=>live?listen():idle()]])}]])
+ }else if(kind==='mail'){
+ text(d.result,'Messages with attachments were excluded.');
+ $('taskTitle').textContent='36 emails · 4 senders';$('taskSub').textContent='Test inbox · Nothing deleted';
+ options([['Review',()=>{text('Review 36 messages','Promotions only · Test inbox');$('taskSub').textContent='Last year · No attachments';options([['Keep them',result],['Move to Trash',()=>{text('Moved to Trash','Simulated action in a test inbox.');$('taskSub').textContent='36 messages moved';options([['Undo',result],['Done',()=>live?listen():idle()]])}]])}],['Keep them',()=>live?listen():idle()]])
+ }else{
+ text('Request captured.','This is a visual prototype.');
+ $('taskTitle').textContent='Sample request';$('taskSub').textContent=custom.slice(0,42);
+ options([['Try a demo',listen],['Done',idle]])
+ }
+ update()
+}
+let audioCtx;
+function playMelody(){
+ try{
+ if(audioCtx)audioCtx.close();
+ audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+ let notes=[60,64,67,69,67,64,62,60];
+ notes.forEach((n,i)=>{
+ let o=audioCtx.createOscillator(),g=audioCtx.createGain();
+ let t=audioCtx.currentTime+i*30/bpm;
+ o.type='sine';o.frequency.value=440*Math.pow(2,(n-69)/12);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.14,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.45);
+ o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.48)
+ })
+ }catch(e){$('subtitle').textContent='Audio preview unavailable in this browser.'}
+}
+function stopSession(){
+ stopTimer();live=false;
+ if(audioCtx){audioCtx.close().catch(()=>{});audioCtx=null}
+ if(state==='done'){update();return}
+ if(state==='work'||state==='pause'){
+ state='done';$('track').classList.add('hide');$('interrupt').classList.add('hide');
+ text('Session stopped','The microphone is off.');
+ $('taskSub').textContent='Stopped at '+Math.min(100,Math.round(pct))+'%';
+ options([['Dismiss',idle]]);update()
+ }else{let wasMini=mini;idle();mini=wasMini;update()}
+}
+$('mic').onclick=()=>{if(live)stopSession();else if(['work','done','pause'].includes(state)){live=true;update()}else listen()};
+$('miniStop').onclick=stopSession;
+$('min').onclick=()=>{mini=true;update()};
+$('expand').onclick=()=>{mini=false;update()};
+$('entry').oninput=entryChanged;
+$('form').onsubmit=e=>{
+ e.preventDefault();let s=$('entry').value.trim();if(!s)return;
+ $('entry').value='';entryChanged();custom=s;
+ if(/^(stop|停止)$/i.test(s)){stopSession();return}
+ if(/^(pause|wait|暂停)$/i.test(s)&&state==='work'){pauseTask();return}
+ if(/fast|faster|120|快/i.test(s)&&kind==='music'){bpm=120;result();return}
+ if(/two|make that 2|两盒/i.test(s)&&kind==='cart'){quantity=2;run('cart');return}
+ run(/music|midi|hum|song|logic|旋律|音乐/i.test(s)?'music':/mail|inbox|email|邮箱/i.test(s)?'mail':/shop|cart|groc|milk|买菜/i.test(s)?'cart':'custom')
+};
+document.querySelectorAll('[data-state]').forEach(b=>b.onclick=()=>{
+ mini=false;stopTimer();$('entry').value='';
+ switch(b.dataset.state){
+ case 'idle':idle();break;
+ case 'listen':listen();break;
+ case 'work':live=true;run('music');pct=24;renderTask();break;
+ case 'done':live=true;kind='music';result();break;
+ case 'mini':listen();mini=true;update();break;
+ }
+});
+document.addEventListener('keydown',e=>{
+ if(e.altKey&&e.code==='Space'){e.preventDefault();mini=!mini;update()}
+ if(e.key==='Escape'){
+  if(state==='work')pauseTask();
+  else{mini=!mini;update()}
+ }
+});
+let drag=null;
+$('drag').addEventListener('pointerdown',e=>{
+ if(e.target.closest('button'))return;
+ let r=$('panel').getBoundingClientRect();
+ drag={x:e.clientX-r.left,y:e.clientY-r.top};
+ $('drag').setPointerCapture(e.pointerId)
+});
+$('drag').addEventListener('pointermove',e=>{
+ if(!drag)return;
+ let p=$('panel');
+ p.style.position='absolute';
+ p.style.left=Math.max(5,Math.min(innerWidth-p.offsetWidth-5,e.clientX-drag.x))+'px';
+ p.style.top=Math.max(5,Math.min(innerHeight-p.offsetHeight-8,e.clientY-drag.y))+'px'
+});
+$('drag').addEventListener('pointerup',()=>drag=null);
+$('drag').addEventListener('pointercancel',()=>drag=null);
+window.addEventListener('resize',()=>{let p=$('panel');p.style.position='relative';p.style.left='';p.style.top=''});
+idle();
+</script>
+<script src="beluga.js"></script>
+</body>
+</html>
