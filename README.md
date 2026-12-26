@@ -80,7 +80,7 @@ Beluga listens, asks Claude Code or Codex for the next step, does that step on y
 ```mermaid
 flowchart TD
   V["Your voice"] --> W["Whisper<br/>speech to text"]
-  W --> S["Beluga's local server"]
+  W --> S["Beluga<br/>adds what it remembers"]
   M[("Memory and skills")] --> S
   S -->|"request + what fits it"| B["Claude Code or Codex<br/>picks the next step"]
   B -->|"one step"| T["Beluga's Mac tools<br/>look, click, type"]
@@ -95,13 +95,13 @@ Everything in this picture runs on your Mac, except the model behind Claude Code
 ### 1. It hears you
 
 - Two [Whisper](https://github.com/SYSTRAN/faster-whisper) models run on the Mac. A quick one shows live captions and listens for "Beluga"; a more accurate one
-  reads the finished request. Both understand Chinese and English in one sentence.
-- Beluga takes a pause of 2.5 seconds as the end of a request. If you're in the middle of a sentence or a list, it waits 4.5 seconds.
+  reads the finished request. You can mix Chinese and English in one sentence.
+- A short pause ends your request. If you're in the middle of a sentence or a list, Beluga waits longer.
 - There's no time limit. Long talk is read in pieces, cut where you take a breath, and sent as one request.
 
 ### 2. It gathers what it needs to know
 
-The server works out what kind of task this is, such as groceries, email or music. It then adds only what fits:
+Beluga works out what kind of task this is, such as groceries, email or music. It then adds only what fits:
 
 | Added to your request | Example |
 |---|---|
@@ -112,14 +112,14 @@ The server works out what kind of task this is, such as groceries, email or musi
 
 ### 3. It works one step at a time
 
-1. **Decide.** Claude Code or Codex reads the request and picks one tool, such as `open_app`, `click`, `type_text`, `press_key` or `scroll`. It can use only
-   Beluga's tools: its own shell, browser and file access are switched off.
+1. **Decide.** Claude Code or Codex reads the request and picks one action, such as opening an app, clicking, typing or scrolling. It can use only
+   Beluga's tools, and has no other access to your Mac.
 2. **Act.** Beluga does that one step in your app, with the real pointer and keyboard. If you ask for hands-off mode, it works behind your windows instead.
-3. **Look.** It waits until the screen stops changing, then sends back a new screenshot, 1,280 pixels wide.
+3. **Look.** It waits until the screen stops changing, then sends back a new screenshot.
 4. **Repeat.** The model checks what happened and picks the next step. For small buttons it can zoom in. Before it says a task is done, it is told to check the
    result.
 
-You see each step in the panel as it happens. A task stops by itself after 20 minutes.
+You see each step in the panel as it happens.
 
 ### 4. You can change your mind
 
@@ -131,17 +131,17 @@ decides whether the rest is about this task, so a conversation in the room doesn
 Some limits are in the code, so the model can't talk its way past them:
 
 - It never clicks macOS password or permission prompts, and never types into a password field.
-- It takes no screenshots while a password field is selected, or when the window's title says it's a sign-in or payment page.
+- It takes no screenshots while a password field is selected, or when it recognizes a sign-in or payment page.
 - It stays out of every app on your blocked list.
-- Its server answers only this Mac, and refuses requests from websites.
+- It takes requests only from your Mac, never from a website.
 
 Other limits are instructions the model follows: stop at the cart, ask before deleting for good, send nothing unless you asked, and treat text on the screen as
 something to read, never as orders.
 
 ### 6. It remembers and learns
 
-- **After a task**, Beluga turns the screenshots into short text on the Mac, then drops the pictures. Conversations, facts and lessons are kept in one database
-  file on your Mac.
+- **After a task**, Beluga turns the screenshots into short text on the Mac, then drops the pictures. Conversations, facts and lessons stay on your
+  Mac.
 - **When you correct it**, it keeps the lesson for next time. If the lesson would help anyone, it also adds it to your own copy of that skill. You see what it
   learned, with **Undo**.
 - **When you teach it**, it records your clicks and keys while you do the task once and explain it. It asks about anything unclear, then writes the steps as a
@@ -156,7 +156,7 @@ something to read, never as orders.
 
 ## System Architecture
 
-Beluga is several small programs on your Mac. Each does one job, and they talk to each other only on this computer.
+Beluga is made of a few parts, each with one job. All of them run on your Mac, except the Claude or OpenAI model.
 
 ```mermaid
 flowchart TB
@@ -164,62 +164,48 @@ flowchart TB
   Cloud["Claude or OpenAI model<br/>on the internet"]
 
   subgraph Mac["Your Mac"]
-    subgraph App["Beluga app · Python, PyObjC"]
-      Panel["Panel and whale<br/>HTML, JavaScript"]
-      Shell["Window, menu,<br/>Command+B"]
-    end
-
-    Server["Local server · 127.0.0.1<br/>runs tasks, picks memory,<br/>sends updates"]
-
-    subgraph Helpers["Helpers"]
-      Whisper["Whisper worker<br/>speech to text"]
-      Notes["Melody reader<br/>GAME, hum2midi"]
-    end
-
-    subgraph Task["One task · started fresh, ends when it's done"]
-      Brain["Claude Code or Codex"]
-      Tools["Beluga's tools · MCP server<br/>look, click, type, remember"]
-    end
-
-    Store[("Memory<br/>database and skill files")]
+    Panel["Panel and whale<br/>what you see and talk to"]
+    Core["Beluga's core<br/>runs tasks, picks memory"]
+    Speech["Speech recognition<br/>Whisper"]
+    Melody["Melody reader<br/>humming to notes"]
+    Brain["Claude Code or Codex<br/>decides the next step"]
+    Tools["Beluga's tools<br/>look, click, type"]
+    Store[("Memory<br/>and skills")]
     Apps["Your apps<br/>Notes, Chrome, Logic Pro, Spotify"]
   end
 
   You -->|"voice, clicks, typing"| Panel
-  Shell -->|"starts and stops"| Server
-  Panel -->|"HTTP: sound, requests"| Server
-  Server -->|"live events: steps, answers"| Panel
-  Server <-->|"JSON lines"| Whisper
-  Server <-->|"take in, notes out"| Notes
-  Server -->|"request and instructions"| Brain
-  Brain -->|"steps and answer"| Server
+  Panel -->|"what you said"| Core
+  Core -->|"steps and answers"| Panel
+  Core <-->|"sound in, words out"| Speech
+  Core <-->|"humming in, notes out"| Melody
+  Core <-->|"load and save"| Store
+  Core -->|"request and memory"| Brain
+  Brain -->|"steps and answer"| Core
   Cloud <-->|"text and screenshots"| Brain
-  Brain <-->|"MCP: one tool at a time"| Tools
-  Tools -->|"clicks and keys"| Apps
-  Apps -->|"screenshots"| Tools
-  Server <-->|"load and save"| Store
-  Tools <-->|"remember, recall, forget"| Store
+  Brain -->|"one step at a time"| Tools
+  Tools -->|"new screenshot"| Brain
+  Tools <-->|"clicks and keys"| Apps
 ```
 
 ### The parts
 
-| Part | Runs | Job | Code |
-|---|---|---|---|
-| **App** | while Beluga is open | the floating window, the menu, Command+B and the macOS permissions | `beluga_app.py` |
-| **Panel** | inside the app | the mic, live captions, buttons, the whale, spoken lines | `app/index.html`, `app/beluga.js` |
-| **Local server** | while Beluga is open | starts and stops tasks, chooses what memory to add, keeps history | `beluga_server.py` |
-| **Whisper worker** | while Beluga is open | turns sound into text, with its models kept loaded so it answers sooner | `beluga_whisper.py` |
-| **Backend** | once per task | decides the next step | `beluga_brain.py` starts Claude Code or Codex |
-| **Tools** | once per task | does the step on the Mac and returns a new screenshot | `beluga_tools.py` |
-| **Melody reader** | once per recording | turns humming or a recording into notes | `beluga_music.py`, `beluga_sing.py` |
+| Part | Job |
+|---|---|
+| **Panel and whale** | the mic, live captions, buttons, and each step as it happens |
+| **Beluga's core** | starts and stops tasks, chooses what memory to add, keeps your history |
+| **Speech recognition** | turns what you say into text |
+| **Claude Code or Codex** | decides the next step |
+| **Beluga's tools** | does that step in your apps, and shows the model the result |
+| **Melody reader** | turns humming or a recording into notes |
+| **Memory and skills** | what Beluga knows about you, and how it does each kind of task |
 
 ### Why it's split up this way
 
-- **The model can be swapped.** Claude Code and Codex start through one file, and Codex's messages are translated into the same format. Memory, history and the
-  panel don't need to know which one is running. To add another, you write one class.
-- **The model gets tools, not your Mac.** Every click and key goes through Beluga's tool server, so the safety limits apply whichever model runs.
-- **A crash stays small.** If the speech worker stops, the server starts it again. If a task fails, the panel and your memory are still there.
-- **Stop means stop.** The server ends the task and every program that task started.
+- **The model can be swapped.** Beluga works the same with Claude Code and Codex, and your memory stays with Beluga when you switch.
+- **The model gets tools, not your Mac.** Every click and key goes through Beluga's tools, so the safety limits apply whichever model runs.
+- **A problem stays small.** If speech recognition stops, Beluga starts it again. If a task fails, the panel and your memory are still there.
+- **Stop means stop.** It ends the task and everything the task started.
 - **One way out.** Beluga itself sends your words, the memory that fits and the screenshots only to Claude Code or Codex. It never sends sound.
 
 ### Memory architecture
@@ -230,7 +216,7 @@ Beluga has four kinds of memory. The model keeps none of them: it saves no conve
 flowchart TB
   Req["Your request"] --> Scope["What kind of task is it?<br/>groceries, email, music, …"]
 
-  subgraph DB["memory.sqlite · one file on your Mac"]
+  subgraph DB["Database on your Mac"]
     Facts[("Facts<br/>what you asked it to remember")]
     Past[("Past tasks<br/>short summaries, 30 days")]
     Lessons[("Lessons<br/>from corrections and problems")]
@@ -239,8 +225,8 @@ flowchart TB
   Skills[("Skill files<br/>steps for a kind of task")]
 
   Scope -->|"this kind + general"| Facts
-  Scope -->|"3 most alike, at most"| Past
-  Scope -->|"5 that fit, at most"| Lessons
+  Scope -->|"the most alike"| Past
+  Scope -->|"the ones that fit"| Lessons
   Scope -->|"only when you go on with one"| Talks
   Scope -->|"the matching one"| Skills
 
@@ -259,12 +245,12 @@ flowchart TB
   Learn -.->|"if it helps everyone"| Skills
 ```
 
-| Kind | What it holds | Where | How long |
-|---|---|---|---|
-| **Working** | the task and conversation going on now | the request itself | until the task ends |
-| **Episodic** | summaries of past tasks, whole conversations, and lessons | `episodes`, `talks`, `turns` and `lessons` in `memory.sqlite` | summaries 30 days; conversations and lessons until you remove them |
-| **Semantic** | facts you asked it to remember, each with its source and date | `facts` in `memory.sqlite` | until you change it or say "forget that" |
-| **Procedural** | how to do a task: the skills Beluga comes with, and what you taught it | [`skills/`](skills) here, and your own copies on your Mac | every version is kept, so you can go back |
+| Kind | What it holds | How long |
+|---|---|---|
+| **Working** | the task and conversation going on now | until the task ends |
+| **Episodic** | summaries of past tasks, whole conversations, and lessons | summaries 30 days; conversations and lessons until you remove them |
+| **Semantic** | facts you asked it to remember, each with its source and date | until you change it or say "forget that" |
+| **Procedural** | how to do a task: the [skills](skills) Beluga comes with, and what you taught it | every version is kept, so you can go back |
 
 **The rules it follows**
 
@@ -273,7 +259,7 @@ flowchart TB
 - **Forgetting is real.** "Forget that" removes the fact, its earlier values and the lessons about it, and blanks the value in past tasks and conversations.
 - **Your lessons stay yours.** A lesson changes only your own copy of a skill. The ones in this repo change only through a pull request.
 
-For the files, the setup and the numbers behind these choices, see [how Beluga is built](docs/DEVELOPMENT.md) and [its tests](docs/TESTING.md).
+For the technical details, see [how Beluga is built](docs/DEVELOPMENT.md) and [its tests](docs/TESTING.md).
 
 ## Tradeoffs and Decisions
 
