@@ -5,6 +5,8 @@ and it understands English and Chinese.
 
 <p align="center"><img src="docs/images/beluga-panel.jpg" width="640" alt="Beluga's panel: a small white whale above the question What can I do for you, with buttons for tasks and a round mic button"></p>
 
+<p align="center"><a href="https://youtu.be/-ah1wylIABk"><b>▶ Watch the demo (11 min)</b></a>: Beluga clears out an inbox, fills a grocery cart, and turns a hummed melody into notes in Logic Pro.</p>
+
 ## The Problem
 
 **You can ask for almost anything out loud, but on a computer you still have to do the clicking yourself.**
